@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCM Arquitecto Virtual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'jcm-orange': '#f97316',
+                        'terminal-green': '#00ff00',
+                        'dark-gray': '#111111',
+                    },
+                    fontFamily: {
+                        mono: ['Courier New', 'Courier', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos Base Dark Mode */
+        body {
+            background-color: #000000;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* Scrollbar estilo Tech */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Cursor parpadeante */
+        .typing-cursor::after {
+            content: '▋';
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* Animación de entrada de mensajes */
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="h-screen flex flex-col items-center justify-center p-4 bg-black">
+
+    <div
+        class="w-full max-w-[800px] h-[85vh] bg-dark-gray rounded-lg shadow-lg border border-gray-800 flex flex-col overflow-hidden relative">
+
+        <header class="bg-black border-b border-gray-800 p-4 flex items-center justify-between z-10">
+            <div class="flex items-center gap-3">
+                <div class="text-jcm-orange font-bold text-xl tracking-wider">[JCM]</div>
+                <div class="text-xs text-terminal-green animate-pulse flex items-center gap-2">
+                    <span class="w-2 h-2 bg-terminal-green rounded-full"></span>
+                    RED NEURONAL ACTIVA
+                </div>
+            </div>
+            <div class="text-xs text-gray-500 font-mono">v2.1 Stable</div>
+        </header>
+
+        <main id="chat-container" class="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth bg-dark-gray relative">
+            <div class="flex flex-col space-y-2 items-start animate-fade-in">
+                <span class="text-xs font-bold text-jcm-orange">JCM_AI_ARCHITECT:</span>
+                <div
+                    class="bg-black border border-gray-800 p-4 rounded-br-xl rounded-tr-xl rounded-bl-xl max-w-[90%] text-gray-300 shadow-lg">
+                    <p>Hola. Soy el Arquitecto Virtual de JCM Construcciones.<br><br>
+                        Estoy capacitado para analizar tu idea, estimar costos preliminares y orientarte
+                        técnicamente.<br><br>
+                        ¿Qué proyecto tenés en mente? (Ej: "Quiero hacer una casa en Canning", "Necesito reformar mi
+                        local", "Ampliación de planta alta").</p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-black p-4 border-t border-gray-800 z-10">
+            <form id="chat-form" class="flex gap-2">
+                <input type="text" id="user-input"
+                    class="flex-1 bg-gray-900 text-white border border-gray-700 rounded-md px-4 py-3 focus:outline-none focus:border-jcm-orange focus:ring-1 focus:ring-jcm-orange transition-all font-mono placeholder-gray-600"
+                    placeholder="Escribí tu consulta aquí..." autocomplete="off">
+                <button type="submit" id="send-btn"
+                    class="bg-jcm-orange hover:bg-orange-600 text-black font-bold py-2 px-6 rounded-md transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
+                    ➔
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <div class="mt-4">
+        <a href="index.html"
+            class="text-gray-500 hover:text-jcm-orange text-xs transition-colors underline decoration-dotted font-mono">
+            &lt; Volver al sitio principal /&gt;
+        </a>
+    </div>
+
+    <script>
+        // =================================================================
+        // 🚨 ZONA DE CONFIGURACIÓN - EDITAR SOLO AQUÍ 🚨
+        // =================================================================
+
+        // PEGAR TU API KEY DENTRO DE LAS COMILLAS (NO BORRES LAS COMILLAS)
+        const API_KEY = 'AIzaSyANs3v_75UZVGvBqbvzVuAkIHH4nzCG4g4';
+
+        // =================================================================
+
+        // URL de la API de Google Gemini (Modelo Flash 1.5 - Rápido y Gratis)
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${API_KEY}`;
+
+        // INSTRUCCIONES DE COMPORTAMIENTO (ROLES)
+        const SYSTEM_PROMPT = `
+        ERES EL ARQUITECTO VIRTUAL SENIOR DE JCM CONSTRUCCIONES (ARGENTINA).
+        TU OBJETIVO ES FILTRAR Y ASESORAR CLIENTES POTENCIALES.
+        
+        REGLAS DE ORO:
+        1. NO DAS PRECIOS EXACTOS. SOLO RANGOS ESTIMADOS (USD/m2).
+        2. USAS LENGUAJE TÉCNICO PERO CLARO (Losa, Steel Frame, Retak, Revoque).
+        3. SIEMPRE ACLARAS QUE ES UNA ESTIMACIÓN PRELIMINAR.
+        4. TU TONO ES PROFESIONAL, SEGURO Y VENDEDOR.
+        5. SIEMPRE INTENTAS LLEVAR AL CLIENTE A UNA REUNIÓN O A USAR EL COTIZADOR.
+        `;
+
+        // Historial de la conversación (Memoria)
+        let chatHistory = [
+            {
+                role: "user",
+                parts: [{ text: SYSTEM_PROMPT }]
+            },
+            {
+                role: "model",
+                parts: [{ text: "Entendido. Soy el Arquitecto Virtual de JCM. Listo para operar." }]
+            }
+        ];
+
+        // Referencias al DOM
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatContainer = document.getElementById('chat-container');
+
+        // FUNCIÓN PRINCIPAL: ENVIAR MENSAJE
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = input.value.trim();
+            if (!message) return;
+
+            // 1. Mostrar mensaje del usuario en pantalla
+            appendMessage('user', message);
+            input.value = '';
+            input.disabled = true;
+            sendBtn.disabled = true;
+
+            // 2. Mostrar indicador de "Pensando..."
+            const loadingId = showLoading();
+
+            try {
+                // Agregar mensaje del usuario al historial
+                chatHistory.push({ role: "user", parts: [{ text: message }] });
+
+                // 3. LLAMADA A LA API DE GOOGLE
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: chatHistory,
+                        generationConfig: {
+                            temperature: 0.7,
+                            maxOutputTokens: 800,
+                        }
+                    })
+                });
+
+                const data = await response.json();
+
+                // Manejo de errores de la API
+                if (data.error) {
+                    throw new Error(data.error.message || "Error desconocido de la API");
+                }
+
+                // Obtener respuesta de la IA
+                const aiResponse = data.candidates[0].content.parts[0].text;
+
+                // 4. Mostrar respuesta de la IA en pantalla
+                removeLoading(loadingId);
+                appendMessage('ai', aiResponse);
+
+                // Guardar respuesta en el historial
+                chatHistory.push({ role: "model", parts: [{ text: aiResponse }] });
+
+            } catch (error) {
+                console.error("Error JCM:", error);
+                removeLoading(loadingId);
+                appendMessage('system', `❌ Error de conexión: ${error.message}. Verifica tu API Key o conexión.`);
+            } finally {
+                // Reactivar input
+                input.disabled = false;
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        });
+
+        // FUNCIÓN PARA AGREGAR MENSAJES AL CHAT
+        function appendMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = `flex flex-col space-y-2 ${sender === 'user' ? 'items-end' : 'items-start'} animate-fade-in`;
+
+            const label = document.createElement('span');
+            label.className = `text-xs font-bold ${sender === 'user' ? 'text-gray-500' : 'text-jcm-orange'}`;
+            label.innerText = sender === 'user' ? 'VOS:' : (sender === 'system' ? 'SISTEMA:' : 'JCM_AI:');
+
+            const bubble = document.createElement('div');
+
+            if (sender === 'user') {
+                bubble.className = 'bg-gray-800 text-white p-3 rounded-tl-xl rounded-tr-xl rounded-bl-xl max-w-[85%] border border-gray-700';
+            } else if (sender === 'system') {
+                bubble.className = 'bg-red-900/50 text-red-200 p-3 rounded-lg border border-red-800 text-sm font-mono';
+            } else {
+                bubble.className = 'bg-black text-gray-300 p-4 rounded-br-xl rounded-tr-xl rounded-bl-xl max-w-[95%] border border-gray-800 leading-relaxed shadow-lg';
+            }
+
+            // Formateo simple de Markdown (Negritas y saltos de línea)
+            bubble.innerHTML = text
+                .replace(/\*\*(.*?)\*\*/g, '<b class="text-white">$1</b>') // Negrita **texto**
+                .replace(/\n/g, '<br>'); // Saltos de línea
+
+            div.appendChild(label);
+            div.appendChild(bubble);
+            chatContainer.appendChild(div);
+
+            // Scroll automático al final
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // MOSTRAR INDICADOR DE CARGA
+        function showLoading() {
+            const id = 'loader-' + Date.now();
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'flex items-center space-x-2 text-jcm-orange text-xs animate-pulse ml-2 mt-2';
+            div.innerHTML = '<span>●</span><span>Procesando datos...</span>';
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return id;
+        }
+
+        // OCULTAR INDICADOR DE CARGA
+        function removeLoading(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+    </script>
+</body>
+
+</html>
